@@ -50,6 +50,96 @@
     return !state.session || Date.now() > state.session.expiresAt;
   }
 
+  // ---------- AD-BLOCK / BRAVE / DNS DETECTION ----------
+  // A real Adsterra script URL. If a blocker (extension, Brave shields, or a
+  // DNS-level filter like AdGuard DNS / NextDNS) is active, the fetch below is
+  // refused and we treat the visitor as blocked.
+  var AD_PROBE_URL = 'https://www.highrevenueformat.com/55c31602ad554f69441d213aefde40ec/invoke.js';
+
+  // 1) Bait element: ad blockers hide anything that "looks like" an ad.
+  function checkBaitHidden() {
+    return new Promise(function (resolve) {
+      var bait = document.createElement('div');
+      bait.className = 'adsbox ad-banner ads pub_300x250 text-ad textAd';
+      bait.style.cssText = 'position:absolute;left:-9999px;top:-9999px;width:300px;height:250px;';
+      bait.innerHTML = '&nbsp;';
+      document.body.appendChild(bait);
+      setTimeout(function () {
+        var hidden = !bait.offsetParent || bait.offsetHeight === 0 ||
+          bait.clientHeight === 0 ||
+          getComputedStyle(bait).display === 'none' ||
+          getComputedStyle(bait).visibility === 'hidden';
+        if (bait.parentNode) bait.parentNode.removeChild(bait);
+        resolve(!!hidden);
+      }, 130);
+    });
+  }
+
+  // 2) Network probe: fetch a real ad script. Extension/DNS/Brave blocking
+  //    makes this throw; a normal browser lets it through (no-cors = opaque OK).
+  function checkNetworkBlocked() {
+    return new Promise(function (resolve) {
+      var settled = false;
+      var done = function (v) { if (!settled) { settled = true; resolve(v); } };
+      var timer = setTimeout(function () { done(true); }, 4500);
+      fetch(AD_PROBE_URL + '?_=' + Date.now(), { mode: 'no-cors', cache: 'no-store' })
+        .then(function () { clearTimeout(timer); done(false); })
+        .catch(function () { clearTimeout(timer); done(true); });
+    });
+  }
+
+  async function detectAdBlock() {
+    var brave = false;
+    try {
+      if (navigator.brave && typeof navigator.brave.isBrave === 'function') {
+        brave = await navigator.brave.isBrave();
+      }
+    } catch (e) { brave = false; }
+
+    var bait = false, net = false;
+    try { bait = await checkBaitHidden(); } catch (e) {}
+    try { net = await checkNetworkBlocked(); } catch (e) {}
+
+    return { blocked: (bait || net || brave), brave: brave, bait: bait, net: net };
+  }
+
+  function showBlocked(info) {
+    info = info || {};
+    var braveHint = info.brave ?
+      '<li>Brave browser: address bar-e <b>Shields</b> icon-e tap kore <b>Shields DOWN</b> korun.</li>' : '';
+    app.innerHTML =
+      '<div class="ul-card ul-center">' +
+      '<div class="ul-badge ul-badge-red">!</div>' +
+      '<h2 class="ul-title">Ad blocker detected</h2>' +
+      '<p class="ul-sub">Ei site free rakhte ads dorkar. Unlock korte hole ad blocker <b>off</b> korun, ' +
+      'tarpor niche <b>Recheck</b> button-e tap korun.</p>' +
+      '<div class="ul-notice" style="text-align:left;">' +
+      '<ul style="margin:0;padding-left:18px;line-height:1.9;">' +
+      '<li>AdGuard / uBlock / ad-block extension thakle <b>off</b> korun (ei site-er jonno).</li>' +
+      braveHint +
+      '<li>Phone-e DNS blocker (AdGuard DNS, NextDNS) thakle temporarily <b>off</b> korun.</li>' +
+      '<li>Private / secure browser hole normal Chrome-e try korun.</li>' +
+      '</ul></div>' +
+      '<button class="ul-btn ul-btn-primary" id="ul-recheck">Off korechi — Recheck</button>' +
+      '<a class="ul-btn ul-btn-ghost" href="index.html">&larr; Back to Home</a>' +
+      '</div>';
+
+    var rc = document.getElementById('ul-recheck');
+    if (rc) {
+      rc.addEventListener('click', async function () {
+        rc.disabled = true;
+        rc.textContent = 'Checking…';
+        var det = await detectAdBlock();
+        if (det.blocked) {
+          rc.disabled = false;
+          rc.textContent = 'Ekhono blocked — abar Recheck';
+        } else {
+          renderNotice(!AdAdapter.isConfigured());
+        }
+      });
+    }
+  }
+
   // ---------- INIT ----------
   async function init() {
     if (!postId || (rewardType !== 'm3u' && rewardType !== 'userpass')) {
@@ -96,6 +186,14 @@
       state.secrets = secretSnap.exists ? secretSnap.data() : {};
     } catch (e) {
       state.secrets = {};
+    }
+
+    // Ad-block / Brave / DNS gate: rewarded ads can't run behind a blocker.
+    app.innerHTML = '<div class="ul-card ul-center"><div class="ul-spinner"></div><p class="ul-sub">Checking…</p></div>';
+    var det = await detectAdBlock();
+    if (det.blocked) {
+      showBlocked(det);
+      return;
     }
 
     if (!AdAdapter.isConfigured()) {

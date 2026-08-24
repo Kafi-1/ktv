@@ -23,11 +23,12 @@ const AdAdapter = (function () {
   // ============ EDIT THIS CONFIG ============
   const AD_CONFIG = {
     provider: 'adsterra',      // 'adsterra' | 'timer' | 'verified'
-    usePopunder: true,         // TRUE = the popup (popunder) script in unlock.html opens the ad on each step click.
-                               //        No Direct Link needed. FALSE = fall back to opening adsterraDirectLink below.
-    adsterraDirectLink: '',    // optional: only used if usePopunder is false (paste an Adsterra Direct Link URL here)
+    usePopunder: false,        // Direct Link mode. A popunder can only fire ONCE per visit, so it
+                               // cannot cover every step — Direct Link opens a real ad tab on each step.
+    adsterraDirectLink: '',    // <<<<< PASTE YOUR ADSTERRA "DIRECT LINK" URL BETWEEN THESE QUOTES <<<<<
+                               //       example: 'https://www.effectiveratecpm.com/abcd1234'
     stepSeconds: 25,           // countdown seconds per step
-    openAdEveryStep: true,     // (Direct-Link mode only) open the ad link on each step
+    openAdEveryStep: true,     // open the ad link on each step
   };
   // ==========================================
 

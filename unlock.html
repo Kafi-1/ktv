@@ -337,10 +337,9 @@
     <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
     <script src="firebase.js"></script>
 
-    <!-- Adsterra POPUNDER: fires the rewarded ad when the visitor clicks a
-         "Watch Ad" step button. Kept only on this unlock page. -->
-    <script type="text/javascript" src="https://pl28625316.profitableratecpmnetwork.com/58/5f/42/585f42a7d7c9e2a0d7e58a768fbac017.js"></script>
-
+    <!-- Rewarded ads use DIRECT LINK mode (configured in ad-adapter.js).
+         Each "Watch Ad" step opens the Adsterra Direct Link in a new tab, so a
+         real ad shows on EVERY step (a popunder can only fire once per visit). -->
     <script src="ad-adapter.js"></script>
     <script src="unlock.js"></script>
   </body>
