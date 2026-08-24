@@ -25,7 +25,7 @@ const AdAdapter = (function () {
     provider: 'adsterra',      // 'adsterra' | 'timer' | 'verified'
     usePopunder: false,        // Direct Link mode. A popunder can only fire ONCE per visit, so it
                                // cannot cover every step — Direct Link opens a real ad tab on each step.
-    adsterraDirectLink: '',    // <<<<< PASTE YOUR ADSTERRA "DIRECT LINK" URL BETWEEN THESE QUOTES <<<<<
+    adsterraDirectLink: 'https://www.profitableratecpmnetwork.com/x8cdei1r?key=f0b285162e5c28f7f51abe1875954458',    // Adsterra Smart/Direct Link — opens a real ad tab on each step
                                //       example: 'https://www.effectiveratecpm.com/abcd1234'
     stepSeconds: 25,           // countdown seconds per step
     openAdEveryStep: true,     // open the ad link on each step
