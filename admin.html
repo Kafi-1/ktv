@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Panel – Kafi TV</title>
-  <style>
-    :root {
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>
+      Admin Panel – Kafi TV
+    </title>
+    <style>
+      :root {
       --bg: #f8fafc;
       --sidebar: #ffffff;
       --card: #ffffff;
@@ -83,6 +85,20 @@
       box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
     }
     .form-group textarea { min-height: 100px; resize: vertical; }
+    .upload-row {
+      display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap;
+    }
+    .upload-row input[type="file"] {
+      flex: 1; min-width: 140px; padding: 8px 10px; font-size: 13px;
+      border: 1px dashed var(--border); border-radius: 8px; background: var(--bg);
+      cursor: pointer;
+    }
+    .upload-status {
+      font-size: 12px; color: var(--muted); margin-top: 6px; min-height: 18px;
+    }
+    .upload-status.loading { color: var(--warning); }
+    .upload-status.success { color: var(--success); }
+    .upload-status.error { color: var(--danger); }
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
       padding: 11px 18px; border-radius: 10px; border: none;
@@ -274,9 +290,57 @@
       font-size: 18px; font-weight: 700; color: var(--accent); margin-bottom: 20px;
     }
     .empty-state {
-      text-align: center; padding: 40px; color: var(--muted);
-      font-size: 14px;
+      text-align: center; padding: 48px 24px; color: var(--muted);
+      font-size: 14px; background: var(--card); border: 1px dashed var(--border);
+      border-radius: 12px;
     }
+    .empty-state .icon { font-size: 36px; margin-bottom: 12px; opacity: 0.6; }
+
+    /* Toast */
+    #toast-wrap {
+      position: fixed; top: 20px; right: 20px; z-index: 9999;
+      display: flex; flex-direction: column; gap: 10px; max-width: 360px;
+    }
+    .toast {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 18px; box-shadow: var(--shadow-lg); font-size: 13px;
+      display: flex; align-items: center; gap: 10px; animation: toastIn 0.25s ease;
+    }
+    .toast.success { border-left: 4px solid var(--success); }
+    .toast.error { border-left: 4px solid var(--danger); }
+    .toast.info { border-left: 4px solid #3b82f6; }
+    @keyframes toastIn { from { opacity:0; transform: translateX(20px); } to { opacity:1; transform: none; } }
+
+    /* Connection error banner */
+    #conn-banner {
+      display: none; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
+      padding: 12px 16px; border-radius: 10px; margin-bottom: 20px; font-size: 13px;
+      align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    #conn-banner.show { display: flex; }
+    #conn-banner button { flex-shrink: 0; }
+
+    /* Loading spinner */
+    .spinner {
+      width: 28px; height: 28px; border: 3px solid var(--border);
+      border-top-color: var(--accent); border-radius: 50%;
+      animation: spin 0.7s linear infinite; margin: 0 auto 12px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-box {
+      text-align: center; padding: 40px; color: var(--muted); font-size: 14px;
+    }
+
+    /* Image preview */
+    .img-preview {
+      margin-top: 10px; display: none; align-items: center; gap: 12px;
+    }
+    .img-preview.show { display: flex; }
+    .img-preview img {
+      width: 64px; height: 64px; object-fit: cover; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg);
+    }
+    .img-preview .meta { font-size: 12px; color: var(--muted); word-break: break-all; }
 
     /* Sidebar backdrop (mobile) */
     .sidebar-backdrop {
@@ -297,333 +361,533 @@
       .content { padding: 20px 16px; }
       .topbar { padding: 0 16px; }
       .modal-content { padding: 24px 20px; }
+      #toast-wrap { left: 12px; right: 12px; max-width: none; }
     }
-  </style>
-</head>
-<body>
-  <!-- BUILD MARKER: confirm cache is fresh -->
-  <div style="position:fixed;bottom:6px;right:8px;z-index:99999;font:11px/1 monospace;color:#fff;background:#e50914;padding:4px 8px;border-radius:6px;pointer-events:none;letter-spacing:.3px;">ADMIN BUILD 2026-08-24 v2</div>
-
-  <!-- LOGIN SCREEN -->
-  <div id="login-screen" class="hidden">
-    <div class="login-card">
-      <div class="brand">
-        <div class="brand-icon">K</div>
-        <div><h1>Admin Panel</h1><div class="sub">Kafi TV Management</div></div>
-      </div>
-      <form id="login-form">
-        <div class="form-group">
-          <label>Email</label>
-          <input type="email" id="login-email" placeholder="admin@example.com" required />
-        </div>
-        <div class="form-group">
-          <label>Password</label>
-          <input type="password" id="login-password" placeholder="••••••••" required />
-        </div>
-        <button type="submit" class="btn btn-primary">Sign In</button>
-        <div id="login-msg"></div>
-      </form>
+    </style>
+  </head>
+  <body>
+    <!-- BUILD MARKER: confirm cache is fresh -->
+    <div style="position:fixed;bottom:6px;right:8px;z-index:99999;font:11px/1 monospace;color:#fff;background:#e50914;padding:4px 8px;border-radius:6px;pointer-events:none;letter-spacing:.3px;">
+      ADMIN BUILD 2026-08-28 v4 (pro)
     </div>
-  </div>
-
-  <!-- MAIN APP -->
-  <div id="app" class="hidden">
-    <!-- SIDEBAR -->
-    <div class="sidebar">
-      <div class="sidebar-header">
-        <div class="sidebar-brand">
-          <span>K</span>
-          <div>Kafi TV</div>
-        </div>
-        <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
-      </div>
-      <nav class="sidebar-nav">
-        <div class="nav-section">Menu</div>
-        <div class="nav-item active" onclick="switchTab('dashboard')">📊 Dashboard</div>
-        <div class="nav-item" onclick="switchTab('movies')">🎬 Movies</div>
-        <div class="nav-item" onclick="switchTab('posts')">📝 Blog Posts</div>
-        <div class="nav-item" onclick="switchTab('categories')">🏷️ Categories</div>
-        <div class="nav-item" onclick="switchTab('apps')">📱 Apps</div>
-      </nav>
-      <div class="sidebar-footer">
-        <div class="user-info">
-          <div class="user-avatar">A</div>
-          <div class="user-meta">
-            <div class="name">Admin</div>
-            <div class="email">admin@app.com</div>
+    <div id="toast-wrap"></div>
+    <!-- LOGIN SCREEN -->
+    <div id="login-screen" class="hidden">
+      <div class="login-card">
+        <div class="brand">
+          <div class="brand-icon">
+            K
           </div>
-        </div>
-        <button class="btn btn-ghost" onclick="logout()" style="width: 100%;">Logout</button>
-      </div>
-    </div>
-
-    <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="closeSidebarMobile()"></div>
-
-    <!-- MAIN CONTENT -->
-    <div class="main-wrap">
-      <div class="topbar">
-        <div class="topbar-left">
-          <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
-          <div class="page-title-top" id="page-title">Dashboard</div>
-        </div>
-        <div class="topbar-right">
-          <a href="#" onclick="logout()">Logout</a>
-        </div>
-      </div>
-
-      <div class="content">
-        <!-- DASHBOARD TAB -->
-        <div id="tab-dashboard">
-          <div class="stats-grid">
-            <div class="stat-card success">
-              <div class="stat-label">Total Movies</div>
-              <div class="stat-value" id="stat-movies">0</div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-label">Total Posts</div>
-              <div class="stat-value" id="stat-posts">0</div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-label">Categories</div>
-              <div class="stat-value" id="stat-categories">0</div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-label">Total Apps</div>
-              <div class="stat-value" id="stat-apps">0</div>
+          <div>
+            <h1>
+              Admin Panel
+            </h1>
+            <div class="sub">
+              Kafi TV Management
             </div>
           </div>
-
-          <div style="background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; box-shadow: var(--shadow);">
-            <h3 style="color: var(--accent); margin-bottom: 16px; font-size: 16px;">Recent Activity</h3>
-            <div id="dash-recent" style="font-size: 14px; color: var(--muted);">Loading...</div>
-          </div>
         </div>
-
-        <!-- MOVIES TAB -->
-        <div id="tab-movies" class="hidden">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-            <h2 style="color: var(--accent); font-size: 18px;">Movies</h2>
-            <button class="btn btn-primary" id="btn-add-movie" style="width: auto;">+ Add Movie</button>
-          </div>
-          <div id="movies-list">Loading...</div>
-        </div>
-
-        <!-- POSTS TAB -->
-        <div id="tab-posts" class="hidden">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-            <h2 style="color: var(--accent); font-size: 18px;">Blog Posts</h2>
-            <button class="btn btn-primary" id="btn-add-post" style="width: auto;">+ Add Post</button>
-          </div>
-          <input type="text" id="post-search" placeholder="Search posts..." style="width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 16px; background: var(--bg); color: var(--text);" />
-          <div id="posts-list">Loading...</div>
-        </div>
-
-        <!-- CATEGORIES TAB -->
-        <div id="tab-categories" class="hidden">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-            <h2 style="color: var(--accent); font-size: 18px;">Categories</h2>
-            <button class="btn btn-primary" id="btn-add-category" style="width: auto;">+ Add Category</button>
-          </div>
-          <div id="categories-list">Loading...</div>
-        </div>
-
-        <!-- APPS TAB -->
-        <div id="tab-apps" class="hidden">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-            <h2 style="color: var(--accent); font-size: 18px;">Our Apps</h2>
-            <button class="btn btn-primary" id="btn-add-app" style="width: auto;">+ Add App</button>
-          </div>
-          <div id="apps-list">Loading...</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MOVIE MODAL -->
-  <div class="modal" id="movie-modal">
-    <div class="modal-content">
-      <div class="modal-header" id="movie-modal-title">Add Movie</div>
-      <form id="movie-form">
-        <input type="hidden" id="movie-id" />
-        <div class="form-group">
-          <label>Title</label>
-          <input type="text" id="movie-title" required />
-        </div>
-        <div class="form-group">
-          <label>Genre</label>
-          <input type="text" id="movie-genre" />
-        </div>
-        <div class="form-group">
-          <label>Release Year</label>
-          <input type="number" id="movie-year" />
-        </div>
-        <div class="form-group">
-          <label>Poster URL</label>
-          <input type="url" id="movie-poster" />
-        </div>
-        <div class="form-group">
-          <label>Stream URL</label>
-          <textarea id="movie-stream"></textarea>
-        </div>
-        <div id="movie-msg"></div>
-        <div style="display: flex; gap: 10px; margin-top: 20px;">
-          <button type="submit" class="btn btn-primary">Save</button>
-          <button type="button" class="btn btn-ghost" id="movie-cancel">Cancel</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- POST MODAL -->
-  <div class="modal" id="post-modal">
-    <div class="modal-content">
-      <div class="modal-header" id="post-modal-title">Add Post</div>
-      <form id="post-form">
-        <input type="hidden" id="post-id" />
-        <div class="form-group">
-          <label>Title</label>
-          <input type="text" id="post-title" required />
-        </div>
-        <div class="form-group">
-          <label>Category</label>
-          <select id="post-category"></select>
-        </div>
-        <div class="form-group">
-          <label>Image URL</label>
-          <input type="url" id="post-image" placeholder="https://..." />
-        </div>
-        <div class="form-group">
-          <label>Date <span style="color:var(--muted);font-weight:400;">(leave blank for today)</span></label>
-          <input type="text" id="post-date" placeholder="Aug 20, 2024" />
-        </div>
-        <div class="form-group">
-          <label>Excerpt</label>
-          <textarea id="post-excerpt"></textarea>
-        </div>
-        <div class="form-group">
-          <label>Content</label>
-          <textarea id="post-content"></textarea>
-        </div>
-        <div class="form-group">
-          <label>Author</label>
-          <input type="text" id="post-author" value="Admin" />
-        </div>
-        <div class="form-group">
-          <label>Views</label>
-          <input type="text" id="post-views" placeholder="2.5k Views" />
-        </div>
-        <div class="form-group" style="display:flex; gap:24px; align-items:center;">
-          <label style="display:flex; align-items:center; gap:8px; margin:0;">
-            <input type="checkbox" id="post-featured" style="width:auto;" /> Featured
-          </label>
-          <label style="display:flex; align-items:center; gap:8px; margin:0;">
-            <input type="checkbox" id="post-popular" style="width:auto;" /> Popular
-          </label>
-        </div>
-
-        <!-- ===== REWARDED-AD UNLOCK (per-post) ===== -->
-        <div class="form-group" style="border-top:1px solid var(--border); padding-top:18px; margin-top:6px;">
-          <label style="display:flex; align-items:center; gap:8px; margin:0; font-weight:700; color:var(--accent);">
-            <input type="checkbox" id="post-unlock-enabled" style="width:auto;" /> Enable Rewarded-Ad Unlock for this post
-          </label>
-          <div style="font-size:12px; color:var(--muted); margin-top:6px;">
-            Visitors complete a few ad steps, then receive the reward you set below. The link / credentials are stored privately (not shown in the post).
-          </div>
-        </div>
-
-        <div id="unlock-config" style="display:none;">
+        <form id="login-form">
           <div class="form-group">
-            <label>Reward type</label>
-            <select id="post-reward-type">
-              <option value="m3u">M3U file link only</option>
-              <option value="userpass">Username &amp; Password only</option>
-              <option value="both">Both (show both buttons)</option>
+            <label>
+              Email
+            </label>
+            <input type="email" id="login-email" placeholder="admin@example.com" required="" />
+          </div>
+          <div class="form-group">
+            <label>
+              Password
+            </label>
+            <input type="password" id="login-password" placeholder="••••••••" required="" />
+          </div>
+          <button type="submit" class="btn btn-primary">
+            Sign In
+          </button>
+          <div id="login-msg">
+          </div>
+        </form>
+      </div>
+    </div>
+    <!-- MAIN APP -->
+    <div id="app" class="hidden">
+      <!-- SIDEBAR -->
+      <div class="sidebar">
+        <div class="sidebar-header">
+          <div class="sidebar-brand">
+            <span>            K
+</span>
+            <div>
+              Kafi TV
+            </div>
+          </div>
+          <button class="menu-toggle" onclick="toggleSidebar()">
+            ☰
+          </button>
+        </div>
+        <nav class="sidebar-nav">
+          <div class="nav-section">
+            Menu
+          </div>
+          <div class="nav-item active" onclick="switchTab(&#39;dashboard&#39;)">
+            📊 Dashboard
+          </div>
+          <div class="nav-item" onclick="switchTab(&#39;movies&#39;)">
+            🎬 Movies
+          </div>
+          <div class="nav-item" onclick="switchTab(&#39;posts&#39;)">
+            📝 Blog Posts
+          </div>
+          <div class="nav-item" onclick="switchTab(&#39;categories&#39;)">
+            🏷️ Categories
+          </div>
+          <div class="nav-item" onclick="switchTab(&#39;apps&#39;)">
+            📱 Apps
+          </div>
+        </nav>
+        <div class="sidebar-footer">
+          <div class="user-info">
+            <div class="user-avatar">
+              A
+            </div>
+            <div class="user-meta">
+              <div class="name">
+                Admin
+              </div>
+              <div class="email">
+                admin@app.com
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-ghost" onclick="logout()" style="width: 100%;">
+            Logout
+          </button>
+        </div>
+      </div>
+      <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="closeSidebarMobile()">
+      </div>
+      <!-- MAIN CONTENT -->
+      <div class="main-wrap">
+        <div class="topbar">
+          <div class="topbar-left">
+            <button class="menu-toggle" onclick="toggleSidebar()">
+              ☰
+            </button>
+            <div class="page-title-top" id="page-title">
+              Dashboard
+            </div>
+          </div>
+          <div class="topbar-right">
+            <a href="#" onclick="logout()">            Logout
+</a>
+          </div>
+        </div>
+        <div class="content">
+          <div id="conn-banner">
+            <span id="conn-banner-text">⚠️ Cannot connect to Firebase. Data may not load.</span>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="retryLoad()" style="width:auto;">Retry</button>
+          </div>
+          <!-- DASHBOARD TAB -->
+          <div id="tab-dashboard">
+            <div class="stats-grid">
+              <div class="stat-card success">
+                <div class="stat-label">
+                  Total Movies
+                </div>
+                <div class="stat-value" id="stat-movies">
+                  0
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label">
+                  Total Posts
+                </div>
+                <div class="stat-value" id="stat-posts">
+                  0
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label">
+                  Categories
+                </div>
+                <div class="stat-value" id="stat-categories">
+                  0
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label">
+                  Total Apps
+                </div>
+                <div class="stat-value" id="stat-apps">
+                  0
+                </div>
+              </div>
+            </div>
+            <div style="background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; box-shadow: var(--shadow);">
+              <h3 style="color: var(--accent); margin-bottom: 16px; font-size: 16px;">
+                Recent Activity
+              </h3>
+              <div id="dash-recent" style="font-size: 14px; color: var(--muted);">
+                Loading...
+              </div>
+            </div>
+          </div>
+          <!-- MOVIES TAB -->
+          <div id="tab-movies" class="hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+              <h2 style="color: var(--accent); font-size: 18px;">
+                Movies
+              </h2>
+              <button class="btn btn-primary" id="btn-add-movie" style="width: auto;">
+                + Add Movie
+              </button>
+            </div>
+            <div id="movies-list">
+              Loading...
+            </div>
+          </div>
+          <!-- POSTS TAB -->
+          <div id="tab-posts" class="hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+              <h2 style="color: var(--accent); font-size: 18px;">
+                Blog Posts
+              </h2>
+              <button class="btn btn-primary" id="btn-add-post" style="width: auto;">
+                + Add Post
+              </button>
+            </div>
+            <input type="text" id="post-search" placeholder="Search posts..." style="width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 16px; background: var(--bg); color: var(--text);" />
+            <div id="posts-list">
+              Loading...
+            </div>
+          </div>
+          <!-- CATEGORIES TAB -->
+          <div id="tab-categories" class="hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+              <h2 style="color: var(--accent); font-size: 18px;">
+                Categories
+              </h2>
+              <button class="btn btn-primary" id="btn-add-category" style="width: auto;">
+                + Add Category
+              </button>
+            </div>
+            <div id="categories-list">
+              Loading...
+            </div>
+          </div>
+          <!-- APPS TAB -->
+          <div id="tab-apps" class="hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+              <h2 style="color: var(--accent); font-size: 18px;">
+                Our Apps
+              </h2>
+              <button class="btn btn-primary" id="btn-add-app" style="width: auto;">
+                + Add App
+              </button>
+            </div>
+            <div id="apps-list">
+              Loading...
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- MOVIE MODAL -->
+    <div class="modal" id="movie-modal">
+      <div class="modal-content">
+        <div class="modal-header" id="movie-modal-title">
+          Add Movie
+        </div>
+        <form id="movie-form">
+          <input type="hidden" id="movie-id" />
+          <div class="form-group">
+            <label>
+              Title
+            </label>
+            <input type="text" id="movie-title" required="" />
+          </div>
+          <div class="form-group">
+            <label>
+              Genre
+            </label>
+            <input type="text" id="movie-genre" />
+          </div>
+          <div class="form-group">
+            <label>
+              Release Year
+            </label>
+            <input type="number" id="movie-year" />
+          </div>
+          <div class="form-group">
+            <label>
+              Poster URL
+            </label>
+            <input type="url" id="movie-poster" placeholder="https://... or upload below" />
+            <div class="upload-row">
+              <input type="file" id="movie-poster-file" accept="image/*" />
+              <button type="button" class="btn btn-ghost btn-sm" id="movie-poster-upload-btn" style="width:auto; white-space:nowrap;">Upload to imgbb</button>
+            </div>
+            <div class="upload-status" id="movie-poster-status"></div>
+            <div class="img-preview" id="movie-poster-preview">
+              <img id="movie-poster-preview-img" alt="preview" />
+              <div class="meta" id="movie-poster-preview-meta"></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>
+              Stream URL
+            </label>
+            <textarea id="movie-stream">
+            </textarea>
+          </div>
+          <div id="movie-msg">
+          </div>
+          <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button type="submit" class="btn btn-primary">
+              Save
+            </button>
+            <button type="button" class="btn btn-ghost" id="movie-cancel">
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <!-- POST MODAL -->
+    <div class="modal" id="post-modal">
+      <div class="modal-content">
+        <div class="modal-header" id="post-modal-title">
+          Add Post
+        </div>
+        <form id="post-form">
+          <input type="hidden" id="post-id" />
+          <div class="form-group">
+            <label>
+              Title
+            </label>
+            <input type="text" id="post-title" required="" />
+          </div>
+          <div class="form-group">
+            <label>
+              Category
+            </label>
+            <select id="post-category">
             </select>
           </div>
           <div class="form-group">
-            <label>Number of ad steps</label>
-            <input type="number" id="post-ad-steps" min="1" max="10" value="4" />
-          </div>
-
-          <div class="form-group" id="reward-m3u-group">
-            <label>M3U playlist link <span style="color:var(--muted);font-weight:400;">(the reward)</span></label>
-            <input type="url" id="reward-m3u-link" placeholder="https://.../playlist.m3u" />
-          </div>
-
-          <div id="reward-userpass-group">
-            <div class="form-group">
-              <label>Username</label>
-              <input type="text" id="reward-xtream-user" />
+            <label>
+              Image URL
+            </label>
+            <input type="url" id="post-image" placeholder="https://... or upload below" />
+            <div class="upload-row">
+              <input type="file" id="post-image-file" accept="image/*" />
+              <button type="button" class="btn btn-ghost btn-sm" id="post-image-upload-btn" style="width:auto; white-space:nowrap;">Upload to imgbb</button>
             </div>
-            <div class="form-group">
-              <label>Password</label>
-              <input type="text" id="reward-xtream-pass" />
+            <div class="upload-status" id="post-image-status"></div>
+            <div class="img-preview" id="post-image-preview">
+              <img id="post-image-preview-img" alt="preview" />
+              <div class="meta" id="post-image-preview-meta"></div>
             </div>
           </div>
-        </div>
-
-        <div id="post-msg"></div>
-        <div style="display: flex; gap: 10px; margin-top: 20px;">
-          <button type="submit" class="btn btn-primary">Save</button>
-          <button type="button" class="btn btn-ghost" id="post-cancel">Cancel</button>
-        </div>
-      </form>
+          <div class="form-group">
+            <label>
+              Date
+              <span style="color:var(--muted);font-weight:400;">              (leave blank for today)
+</span>
+            </label>
+            <input type="text" id="post-date" placeholder="Aug 20, 2024" />
+          </div>
+          <div class="form-group">
+            <label>
+              Excerpt
+            </label>
+            <textarea id="post-excerpt">
+            </textarea>
+          </div>
+          <div class="form-group">
+            <label>
+              Content
+            </label>
+            <textarea id="post-content">
+            </textarea>
+          </div>
+          <div class="form-group">
+            <label>
+              Author
+            </label>
+            <input type="text" id="post-author" value="Admin" />
+          </div>
+          <div class="form-group">
+            <label>
+              Views
+            </label>
+            <input type="text" id="post-views" placeholder="2.5k Views" />
+          </div>
+          <div class="form-group" style="display:flex; gap:24px; align-items:center;">
+            <label style="display:flex; align-items:center; gap:8px; margin:0;">
+              <input type="checkbox" id="post-featured" style="width:auto;" />
+              Featured
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; margin:0;">
+              <input type="checkbox" id="post-popular" style="width:auto;" />
+              Popular
+            </label>
+          </div>
+          <!-- ===== REWARDED-AD UNLOCK (per-post) ===== -->
+          <div class="form-group" style="border-top:1px solid var(--border); padding-top:18px; margin-top:6px;">
+            <label style="display:flex; align-items:center; gap:8px; margin:0; font-weight:700; color:var(--accent);">
+              <input type="checkbox" id="post-unlock-enabled" style="width:auto;" />
+              Enable Rewarded-Ad Unlock for this post
+            </label>
+            <div style="font-size:12px; color:var(--muted); margin-top:6px;">
+              Visitors complete a few ad steps, then receive the reward you set below. The link / credentials are stored privately (not shown in the post).
+            </div>
+          </div>
+          <div id="unlock-config" style="display:none;">
+            <div class="form-group">
+              <label>
+                Reward type
+              </label>
+              <select id="post-reward-type">
+                <option value="m3u">
+                  M3U file link only
+                </option>
+                <option value="userpass">
+                  Username &amp; Password only
+                </option>
+                <option value="both">
+                  Both (show both buttons)
+                </option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>
+                Number of ad steps
+              </label>
+              <input type="number" id="post-ad-steps" min="1" max="10" value="4" />
+            </div>
+            <div class="form-group" id="reward-m3u-group">
+              <label>
+                M3U playlist link
+                <span style="color:var(--muted);font-weight:400;">                (the reward)
+</span>
+              </label>
+              <input type="url" id="reward-m3u-link" placeholder="https://.../playlist.m3u" />
+            </div>
+            <div id="reward-userpass-group">
+              <div class="form-group">
+                <label>
+                  Username
+                </label>
+                <input type="text" id="reward-xtream-user" />
+              </div>
+              <div class="form-group">
+                <label>
+                  Password
+                </label>
+                <input type="text" id="reward-xtream-pass" />
+              </div>
+            </div>
+          </div>
+          <div id="post-msg">
+          </div>
+          <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button type="submit" class="btn btn-primary">
+              Save
+            </button>
+            <button type="button" class="btn btn-ghost" id="post-cancel">
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
-  </div>
-
-  <!-- CATEGORY MODAL -->
-  <div class="modal" id="category-modal">
-    <div class="modal-content">
-      <div class="modal-header" id="category-modal-title">Add Category</div>
-      <form id="category-form">
-        <input type="hidden" id="category-id" />
-        <div class="form-group">
-          <label>Category Name</label>
-          <input type="text" id="category-name" required />
+    <!-- CATEGORY MODAL -->
+    <div class="modal" id="category-modal">
+      <div class="modal-content">
+        <div class="modal-header" id="category-modal-title">
+          Add Category
         </div>
-        <div id="category-msg"></div>
-        <div style="display: flex; gap: 10px; margin-top: 20px;">
-          <button type="submit" class="btn btn-primary">Save</button>
-          <button type="button" class="btn btn-ghost" id="category-cancel">Cancel</button>
-        </div>
-      </form>
+        <form id="category-form">
+          <input type="hidden" id="category-id" />
+          <div class="form-group">
+            <label>
+              Category Name
+            </label>
+            <input type="text" id="category-name" required="" />
+          </div>
+          <div id="category-msg">
+          </div>
+          <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button type="submit" class="btn btn-primary">
+              Save
+            </button>
+            <button type="button" class="btn btn-ghost" id="category-cancel">
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
-  </div>
-
-  <!-- APP MODAL -->
-  <div class="modal" id="app-modal">
-    <div class="modal-content">
-      <div class="modal-header" id="app-modal-title">Add App</div>
-      <form id="app-form">
-        <input type="hidden" id="app-id" />
-        <div class="form-group">
-          <label>App Name</label>
-          <input type="text" id="app-name" required />
+    <!-- APP MODAL -->
+    <div class="modal" id="app-modal">
+      <div class="modal-content">
+        <div class="modal-header" id="app-modal-title">
+          Add App
         </div>
-        <div class="form-group">
-          <label>Icon URL <span style="color:var(--muted);font-weight:400;">(optional)</span></label>
-          <input type="url" id="app-icon" placeholder="https://.../icon.png" />
-        </div>
-        <div class="form-group">
-          <label>Description</label>
-          <textarea id="app-description"></textarea>
-        </div>
-        <div class="form-group">
-          <label>Download Link</label>
-          <input type="url" id="app-download" placeholder="https://.../app.apk" />
-        </div>
-        <div id="app-msg"></div>
-        <div style="display: flex; gap: 10px; margin-top: 20px;">
-          <button type="submit" class="btn btn-primary">Save</button>
-          <button type="button" class="btn btn-ghost" id="app-cancel">Cancel</button>
-        </div>
-      </form>
+        <form id="app-form">
+          <input type="hidden" id="app-id" />
+          <div class="form-group">
+            <label>
+              App Name
+            </label>
+            <input type="text" id="app-name" required="" />
+          </div>
+          <div class="form-group">
+            <label>
+              Icon URL
+              <span style="color:var(--muted);font-weight:400;">              (optional)
+</span>
+            </label>
+            <input type="url" id="app-icon" placeholder="https://.../icon.png or upload below" />
+            <div class="upload-row">
+              <input type="file" id="app-icon-file" accept="image/*" />
+              <button type="button" class="btn btn-ghost btn-sm" id="app-icon-upload-btn" style="width:auto; white-space:nowrap;">Upload to imgbb</button>
+            </div>
+            <div class="upload-status" id="app-icon-status"></div>
+            <div class="img-preview" id="app-icon-preview">
+              <img id="app-icon-preview-img" alt="preview" />
+              <div class="meta" id="app-icon-preview-meta"></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>
+              Description
+            </label>
+            <textarea id="app-description">
+            </textarea>
+          </div>
+          <div class="form-group">
+            <label>
+              Download Link
+            </label>
+            <input type="url" id="app-download" placeholder="https://.../app.apk" />
+          </div>
+          <div id="app-msg">
+          </div>
+          <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button type="submit" class="btn btn-primary">
+              Save
+            </button>
+            <button type="button" class="btn btn-ghost" id="app-cancel">
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
-  </div>
-
-  <!-- FIREBASE CONFIG - REPLACE WITH YOUR CONFIG -->
-  <script>
-    // ⚠️ IMPORTANT: Replace with your Firebase config
+    <!-- FIREBASE CONFIG - REPLACE WITH YOUR CONFIG -->
+    <script>
+      // ⚠️ IMPORTANT: Replace with your Firebase config
     const firebaseConfig = {
   apiKey: "AIzaSyADKaOpS2akpVM4RCVC7z1qY0YgolOndBw",
   authDomain: "chat-bot-gptai.firebaseapp.com",
@@ -632,21 +896,175 @@
   messagingSenderId: "431252449054",
   appId: "1:431252449054:web:50549cdf266d4f0ff60b0f"
 };
-  </script>
 
-  <!-- FIREBASE SDK (compat build — exposes global `firebase`) -->
-  <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
-
-  <!-- APP JS -->
-  <script>
-    // Initialize Firebase
+    // imgbb API Key (set)
+    const IMGBB_API_KEY = "97d4b640c4eade4d075a2ac53a11d668";
+    </script>
+    <!-- FIREBASE SDK (compat build — exposes global `firebase`) -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js">
+    </script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js">
+    </script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js">
+    </script>
+    <!-- APP JS -->
+    <script>
+      // Initialize Firebase
     firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
     const db = firebase.firestore();
 
     let allMovies = [], allPosts = [], allCategories = [], allApps = [];
+    let lastLoadError = null;
+
+    // ===== Toast notifications =====
+    function showToast(message, type = 'info') {
+      const wrap = document.getElementById('toast-wrap');
+      if (!wrap) return;
+      const el = document.createElement('div');
+      el.className = 'toast ' + type;
+      el.textContent = message;
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.3s';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function showConnBanner(msg) {
+      const b = document.getElementById('conn-banner');
+      const t = document.getElementById('conn-banner-text');
+      if (!b) return;
+      if (msg) {
+        if (t) t.textContent = '⚠️ ' + msg;
+        b.classList.add('show');
+      } else {
+        b.classList.remove('show');
+      }
+    }
+
+    function setListLoading(elId) {
+      const el = document.getElementById(elId);
+      if (el) el.innerHTML = '<div class="loading-box"><div class="spinner"></div>Loading…</div>';
+    }
+
+    // ===== imgbb Image Upload Helper =====
+    async function uploadToImgBB(file, statusEl) {
+      if (!IMGBB_API_KEY || IMGBB_API_KEY === 'YOUR_IMGBB_API_KEY_HERE') {
+        if (statusEl) {
+          statusEl.className = 'upload-status error';
+          statusEl.textContent = '⚠ Set your imgbb API key first';
+        }
+        showToast('imgbb API key not configured', 'error');
+        throw new Error('imgbb API key not configured');
+      }
+      if (!file || !file.type.startsWith('image/')) {
+        if (statusEl) {
+          statusEl.className = 'upload-status error';
+          statusEl.textContent = 'Please select a valid image file';
+        }
+        throw new Error('Invalid image file');
+      }
+      if (file.size > 32 * 1024 * 1024) {
+        if (statusEl) {
+          statusEl.className = 'upload-status error';
+          statusEl.textContent = 'Image too large (max 32 MB)';
+        }
+        showToast('Image too large (max 32 MB)', 'error');
+        throw new Error('File too large');
+      }
+      if (statusEl) {
+        statusEl.className = 'upload-status loading';
+        statusEl.textContent = 'Uploading… please wait';
+      }
+      const formData = new FormData();
+      formData.append('image', file);
+      formData.append('name', file.name || 'upload');
+      const res = await fetch('https://api.imgbb.com/1/upload?key=' + IMGBB_API_KEY, {
+        method: 'POST',
+        body: formData
+      });
+      const json = await res.json();
+      if (!json.success || !json.data || !json.data.url) {
+        const msg = (json.error && json.error.message) || 'Upload failed';
+        if (statusEl) {
+          statusEl.className = 'upload-status error';
+          statusEl.textContent = msg;
+        }
+        showToast(msg, 'error');
+        throw new Error(msg);
+      }
+      if (statusEl) {
+        statusEl.className = 'upload-status success';
+        statusEl.textContent = '✓ Uploaded successfully';
+      }
+      showToast('Image uploaded successfully', 'success');
+      return json.data.url;
+    }
+
+    function showImgPreview(prefix, url) {
+      const box = document.getElementById(prefix + '-preview');
+      const img = document.getElementById(prefix + '-preview-img');
+      const meta = document.getElementById(prefix + '-preview-meta');
+      if (!box || !img) return;
+      if (url) {
+        img.src = url;
+        if (meta) meta.textContent = url.length > 60 ? url.slice(0, 60) + '…' : url;
+        box.classList.add('show');
+      } else {
+        box.classList.remove('show');
+        img.removeAttribute('src');
+      }
+    }
+
+    function setupImageUpload(fileInputId, urlInputId, btnId, statusId, previewPrefix) {
+      const fileInput = document.getElementById(fileInputId);
+      const urlInput = document.getElementById(urlInputId);
+      const btn = document.getElementById(btnId);
+      const statusEl = document.getElementById(statusId);
+      if (!fileInput || !urlInput || !btn) return;
+
+      btn.addEventListener('click', async () => {
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) {
+          if (statusEl) {
+            statusEl.className = 'upload-status error';
+            statusEl.textContent = 'Select an image first';
+          }
+          return;
+        }
+        btn.disabled = true;
+        try {
+          const url = await uploadToImgBB(file, statusEl);
+          urlInput.value = url;
+          if (previewPrefix) showImgPreview(previewPrefix, url);
+        } catch (e) {
+          console.error(e);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      fileInput.addEventListener('change', () => {
+        if (statusEl) {
+          statusEl.className = 'upload-status';
+          statusEl.textContent = fileInput.files[0] ? 'Ready to upload' : '';
+        }
+      });
+
+      urlInput.addEventListener('input', () => {
+        if (previewPrefix) showImgPreview(previewPrefix, urlInput.value.trim());
+      });
+    }
+
+    function initUploads() {
+      setupImageUpload('movie-poster-file', 'movie-poster', 'movie-poster-upload-btn', 'movie-poster-status', 'movie-poster');
+      setupImageUpload('post-image-file', 'post-image', 'post-image-upload-btn', 'post-image-status', 'post-image');
+      setupImageUpload('app-icon-file', 'app-icon', 'app-icon-upload-btn', 'app-icon-status', 'app-icon');
+    }
+    document.addEventListener('DOMContentLoaded', initUploads);
+    initUploads();
 
     // Auth functions
     document.getElementById('login-form').addEventListener('submit', async e => {
@@ -657,8 +1075,10 @@
       try {
         await auth.signInWithEmailAndPassword(email, password);
         showApp();
+        showToast('Logged in successfully', 'success');
       } catch (err) {
-        msg.innerHTML = `<div class="error-text">${err.message}</div>`;
+        msg.innerHTML = '<div class="error-text">' + err.message + '</div>';
+        showToast(err.message, 'error');
       }
     });
 
@@ -721,19 +1141,55 @@
 
     // Load data from Firestore
     async function loadAll() {
-      await loadMovies();
-      await loadPosts();
-      await loadCategories();
-      await loadApps();
+      lastLoadError = null;
+      showConnBanner(null);
+      setListLoading('movies-list');
+      setListLoading('posts-list');
+      setListLoading('categories-list');
+      setListLoading('apps-list');
+      const dash = document.getElementById('dash-recent');
+      if (dash) dash.innerHTML = '<div class="loading-box"><div class="spinner"></div>Loading…</div>';
+
+      const results = await Promise.allSettled([
+        loadMovies(),
+        loadPosts(),
+        loadCategories(),
+        loadApps()
+      ]);
+
+      const failed = results.filter(r => r.status === 'rejected');
+      if (failed.length) {
+        const err = failed[0].reason;
+        lastLoadError = (err && err.message) || 'Connection failed';
+        const isNet = /unavailable|network|offline|Failed to get|Could not reach/i.test(lastLoadError);
+        const msg = isNet
+          ? 'Cannot connect to Firebase. Check internet or open in Chrome (not HopWeb).'
+          : lastLoadError;
+        showConnBanner(msg);
+        showToast(msg, 'error');
+        console.error('Firestore load errors:', failed);
+      } else {
+        showConnBanner(null);
+      }
       updateStats();
     }
+
+    window.retryLoad = function() {
+      showToast('Retrying…', 'info');
+      loadAll();
+    };
 
     async function loadMovies() {
       try {
         const snap = await db.collection('movies').get();
         allMovies = snap.docs.map(d => ({id: d.id, ...d.data()}));
         renderMovies();
-      } catch (e) { console.error(e); }
+      } catch (e) {
+        console.error(e);
+        const el = document.getElementById('movies-list');
+        if (el) el.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div>Failed to load movies</div>';
+        throw e;
+      }
     }
 
     async function loadPosts() {
@@ -741,7 +1197,12 @@
         const snap = await db.collection('posts').get();
         allPosts = snap.docs.map(d => ({id: d.id, ...d.data()}));
         renderPosts();
-      } catch (e) { console.error(e); }
+      } catch (e) {
+        console.error(e);
+        const el = document.getElementById('posts-list');
+        if (el) el.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div>Failed to load posts</div>';
+        throw e;
+      }
     }
 
     async function loadCategories() {
@@ -750,7 +1211,12 @@
         allCategories = snap.docs.map(d => ({id: d.id, ...d.data()}));
         renderCategories();
         fillCatSelect();
-      } catch (e) { console.error(e); }
+      } catch (e) {
+        console.error(e);
+        const el = document.getElementById('categories-list');
+        if (el) el.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div>Failed to load categories</div>';
+        throw e;
+      }
     }
 
     async function loadApps() {
@@ -759,7 +1225,12 @@
         allApps = snap.docs.map(d => ({id: d.id, ...d.data()}));
         allApps.sort((a, b) => ((b.createdAt && b.createdAt.seconds) || 0) - ((a.createdAt && a.createdAt.seconds) || 0));
         renderApps();
-      } catch (e) { console.error(e); }
+      } catch (e) {
+        console.error(e);
+        const el = document.getElementById('apps-list');
+        if (el) el.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div>Failed to load apps</div>';
+        throw e;
+      }
     }
 
     function updateStats() {
@@ -788,6 +1259,7 @@
       document.getElementById('movie-year').value = '';
       document.getElementById('movie-poster').value = '';
       document.getElementById('movie-stream').value = '';
+      showImgPreview('movie-poster', '');
       document.getElementById('movie-modal-title').textContent = 'Add Movie';
       document.getElementById('movie-msg').innerHTML = '';
       document.getElementById('movie-modal').classList.add('show');
@@ -855,6 +1327,7 @@
       document.getElementById('movie-year').value = m.year || '';
       document.getElementById('movie-poster').value = m.poster || '';
       document.getElementById('movie-stream').value = m.stream || '';
+      showImgPreview('movie-poster', m.poster || '');
       document.getElementById('movie-modal-title').textContent = 'Edit Movie';
       document.getElementById('movie-msg').innerHTML = '';
       document.getElementById('movie-modal').classList.add('show');
@@ -888,6 +1361,7 @@
       document.getElementById('reward-m3u-link').value = '';
       document.getElementById('reward-xtream-user').value = '';
       document.getElementById('reward-xtream-pass').value = '';
+      showImgPreview('post-image', '');
       syncUnlockUI();
       document.getElementById('post-modal-title').textContent = 'Add Post';
       document.getElementById('post-msg').innerHTML = '';
@@ -1010,6 +1484,7 @@
       document.getElementById('reward-m3u-link').value = '';
       document.getElementById('reward-xtream-user').value = '';
       document.getElementById('reward-xtream-pass').value = '';
+      showImgPreview('post-image', p.image || '');
       if (p.unlockEnabled) {
         try {
           const snap = await db.collection('unlocks').doc(p.id).get();
@@ -1125,6 +1600,7 @@
       document.getElementById('app-icon').value = '';
       document.getElementById('app-description').value = '';
       document.getElementById('app-download').value = '';
+      showImgPreview('app-icon', '');
       document.getElementById('app-modal-title').textContent = 'Add App';
       document.getElementById('app-msg').innerHTML = '';
       document.getElementById('app-modal').classList.add('show');
@@ -1195,6 +1671,7 @@
       document.getElementById('app-icon').value = a.icon || '';
       document.getElementById('app-description').value = a.description || '';
       document.getElementById('app-download').value = a.downloadLink || '';
+      showImgPreview('app-icon', a.icon || '');
       document.getElementById('app-modal-title').textContent = 'Edit App';
       document.getElementById('app-msg').innerHTML = '';
       document.getElementById('app-modal').classList.add('show');
@@ -1217,6 +1694,6 @@
     });
 
     showLogin();
-  </script>
-</body>
+    </script>
+  </body>
 </html>
