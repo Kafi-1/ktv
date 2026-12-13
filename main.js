@@ -305,8 +305,8 @@ function renderHome() {
         html += `
           <div class="ad-in-content-wrapper">
             <div class="ad-container ad-in-content">
-              <!-- CUSTOMER AD CODE HERE -->
-              ADVERTISEMENT<br>Ad code will appear here
+              <!-- JuicyAds placement will be added when its actual ad code is available. -->
+              <div class="ad-placeholder" aria-label="Advertisement"></div>
             </div>
           </div>
         `;
