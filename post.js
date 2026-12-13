@@ -89,7 +89,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (parts.length > 3) {
       parts.splice(2, 0, `</p>
         <div class="ad-container ad-article" style="margin: 32px 0;">
-          <!-- CUSTOMER AD CODE HERE -->
+          <!-- JuicyAds placement pending: add actual ad code here when supplied. -->
           <iframe class="ad-frame" src="banner-frame.html" width="728" height="90" scrolling="no" loading="lazy" frameborder="0" title="Advertisement"></iframe>
         </div>`);
       bodyContent = parts.join('</p>');
@@ -124,7 +124,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       <!-- AD SLOT: ARTICLE INTRO -->
       <div class="ad-container ad-article" style="margin: 32px 0;">
-        <!-- CUSTOMER AD CODE HERE -->
+        <!-- JuicyAds placement pending: add actual ad code here when supplied. -->
         <iframe class="ad-frame" src="banner-frame.html" width="728" height="90" scrolling="no" loading="lazy" frameborder="0" title="Advertisement"></iframe>
       </div>
 
@@ -132,7 +132,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       <!-- AD SLOT: ARTICLE END -->
       <div class="ad-container ad-article" style="margin: 32px 0;">
-        <!-- CUSTOMER AD CODE HERE -->
+        <!-- JuicyAds placement pending: add actual ad code here when supplied. -->
         <iframe class="ad-frame" src="banner-frame.html" width="728" height="90" scrolling="no" loading="lazy" frameborder="0" title="Advertisement"></iframe>
       </div>
     </div>
