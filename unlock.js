@@ -50,37 +50,11 @@
     return !state.session || Date.now() > state.session.expiresAt;
   }
 
-  // ---------- OPTIONAL AD-BLOCK DETECTION ----------
-  // No ad network is configured in this test fork, so do not probe
-  // an obsolete Adsterra URL or block unlocks based on network filtering.
-  // 1) Bait element: ad blockers hide anything that "looks like" an ad.
-  function checkBaitHidden() {
-    return new Promise(function (resolve) {
-      var bait = document.createElement('div');
-      bait.className = 'adsbox ad-banner ads pub_300x250 text-ad textAd';
-      bait.style.cssText = 'position:absolute;left:-9999px;top:-9999px;width:300px;height:250px;';
-      bait.innerHTML = '&nbsp;';
-      document.body.appendChild(bait);
-      setTimeout(function () {
-        var hidden = !bait.offsetParent || bait.offsetHeight === 0 ||
-          bait.clientHeight === 0 ||
-          getComputedStyle(bait).display === 'none' ||
-          getComputedStyle(bait).visibility === 'hidden';
-        if (bait.parentNode) bait.parentNode.removeChild(bait);
-        resolve(!!hidden);
-      }, 130);
-    });
-  }
-
+  // ---------- AD-BLOCK DETECTION ----------
+  // Ads are not configured in this test fork, so never block the
+  // unlock flow based on browser shields or ad-network availability.
   async function detectAdBlock() {
-    var brave = false;
-    try {
-      if (navigator.brave && typeof navigator.brave.isBrave === 'function') {
-        brave = await navigator.brave.isBrave();
-      }
-    } catch (e) { brave = false; }
-
-    return { blocked: brave, brave: brave, bait: false, net: false };
+    return { blocked: false, brave: false, bait: false, net: false };
   }
 
   function showBlocked(info) {
