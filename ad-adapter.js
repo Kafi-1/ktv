@@ -11,7 +11,6 @@ const AdAdapter = (function () {
   const AD_CONFIG = {
     provider: 'timer',
     usePopunder: false,
-    adsterraDirectLink: '',
     stepSeconds: 25,
     openAdEveryStep: false,
   };
@@ -19,7 +18,6 @@ const AdAdapter = (function () {
 
   function isConfigured() {
     if (AD_CONFIG.provider === 'timer') return true;
-    if (AD_CONFIG.provider === 'adsterra') return AD_CONFIG.usePopunder || !!AD_CONFIG.adsterraDirectLink;
     if (AD_CONFIG.provider === 'verified') return !!VERIFIED.isReady();
     return false;
   }
@@ -55,7 +53,7 @@ const AdAdapter = (function () {
 
   /* ---------------------------------------------------------------
      VERIFIED-NETWORK SECTION (optional — leave alone unless you switch
-     to a network with real server-side postbacks, e.g. AdBlueMedia /
+     to a network with real server-side postbacks, e.g.
      CPABuild / OGAds). To use: set AD_CONFIG.provider = 'verified' and
      implement the two functions below. This requires the free server
      (Phase 2) to receive the postback and confirm completion.
