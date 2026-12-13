@@ -50,12 +50,9 @@
     return !state.session || Date.now() > state.session.expiresAt;
   }
 
-  // ---------- AD-BLOCK / BRAVE / DNS DETECTION ----------
-  // A real Adsterra script URL. If a blocker (extension, Brave shields, or a
-  // DNS-level filter like AdGuard DNS / NextDNS) is active, the fetch below is
-  // refused and we treat the visitor as blocked.
-  var AD_PROBE_URL = 'https://www.highrevenueformat.com/55c31602ad554f69441d213aefde40ec/invoke.js';
-
+  // ---------- OPTIONAL AD-BLOCK DETECTION ----------
+  // No ad network is configured in this test fork, so do not probe
+  // an obsolete Adsterra URL or block unlocks based on network filtering.
   // 1) Bait element: ad blockers hide anything that "looks like" an ad.
   function checkBaitHidden() {
     return new Promise(function (resolve) {
@@ -75,19 +72,6 @@
     });
   }
 
-  // 2) Network probe: fetch a real ad script. Extension/DNS/Brave blocking
-  //    makes this throw; a normal browser lets it through (no-cors = opaque OK).
-  function checkNetworkBlocked() {
-    return new Promise(function (resolve) {
-      var settled = false;
-      var done = function (v) { if (!settled) { settled = true; resolve(v); } };
-      var timer = setTimeout(function () { done(true); }, 4500);
-      fetch(AD_PROBE_URL + '?_=' + Date.now(), { mode: 'no-cors', cache: 'no-store' })
-        .then(function () { clearTimeout(timer); done(false); })
-        .catch(function () { clearTimeout(timer); done(true); });
-    });
-  }
-
   async function detectAdBlock() {
     var brave = false;
     try {
@@ -96,11 +80,7 @@
       }
     } catch (e) { brave = false; }
 
-    var bait = false, net = false;
-    try { bait = await checkBaitHidden(); } catch (e) {}
-    try { net = await checkNetworkBlocked(); } catch (e) {}
-
-    return { blocked: (bait || net || brave), brave: brave, bait: bait, net: net };
+    return { blocked: brave, brave: brave, bait: false, net: false };
   }
 
   function showBlocked(info) {
