@@ -1,34 +1,19 @@
 /* =====================================================================
-   AD ADAPTER  (ad-adapter.js)
+   AD ADAPTER
    ---------------------------------------------------------------------
-   One place that controls how a single "rewarded ad step" behaves.
-   unlock.js calls AdAdapter.runStep(...) for each step and waits for it
-   to finish before unlocking the next step.
-
-   >>> WHERE TO PUT YOUR ADSTERRA CODE <<<
-   Edit the AD_CONFIG block just below.
-     - provider: 'adsterra'  -> opens your Adsterra Direct Link + runs timer
-     - provider: 'timer'     -> no ad, just the countdown (fallback)
-     - adsterraDirectLink    -> paste your Adsterra "Direct Link" URL here
-     - stepSeconds           -> how long each step waits (default 25s)
-
-   NOTE (honest): Adsterra does NOT send a verified "ad completed" signal
-   back to a server, so a step is considered done after the timer ends.
-   This deters casual users but is not cryptographically cheat-proof.
-   To get real verified completion, use a network that supports S2S
-   postbacks and wire it in the VERIFIED-NETWORK section at the bottom.
+   No advertising provider is configured yet. Reward steps use the
+   countdown fallback until a real JuicyAds placement or supported
+   rewarded-ad integration is supplied.
    ===================================================================== */
 
 const AdAdapter = (function () {
   // ============ EDIT THIS CONFIG ============
   const AD_CONFIG = {
-    provider: 'adsterra',      // 'adsterra' | 'timer' | 'verified'
-    usePopunder: false,        // Direct Link mode. A popunder can only fire ONCE per visit, so it
-                               // cannot cover every step — Direct Link opens a real ad tab on each step.
-    adsterraDirectLink: 'https://www.profitableratecpmnetwork.com/x8cdei1r?key=f0b285162e5c28f7f51abe1875954458',    // Adsterra Smart/Direct Link — opens a real ad tab on each step
-                               //       example: 'https://www.effectiveratecpm.com/abcd1234'
-    stepSeconds: 25,           // countdown seconds per step
-    openAdEveryStep: true,     // open the ad link on each step
+    provider: 'timer',
+    usePopunder: false,
+    adsterraDirectLink: '',
+    stepSeconds: 25,
+    openAdEveryStep: false,
   };
   // ==========================================
 
@@ -54,25 +39,7 @@ const AdAdapter = (function () {
     }
 
     return new Promise(function (resolve, reject) {
-      // Adsterra step handling.
-      if (AD_CONFIG.provider === 'adsterra') {
-        if (AD_CONFIG.usePopunder) {
-          // The popunder script (placed in unlock.html) opens the ad automatically
-          // on this button click. Nothing to open here — just run the timer.
-          onAdOpened();
-        } else if (AD_CONFIG.adsterraDirectLink) {
-          if (AD_CONFIG.openAdEveryStep) {
-            try {
-              window.open(AD_CONFIG.adsterraDirectLink, '_blank', 'noopener');
-              onAdOpened();
-            } catch (e) { /* popup blocked — timer still runs */ }
-          }
-        } else {
-          reject(new Error('AD_UNAVAILABLE'));
-          return;
-        }
-      }
-
+      // Timer fallback: no ad provider is configured.
       var remaining = AD_CONFIG.stepSeconds;
       onTick(remaining);
       var iv = setInterval(function () {
